@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>С 8 марта — карточка с сюрпризом</title>
+    <!-- библиотека canvas-confetti для фейерверков -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Roboto', system-ui, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #fce4e9 0%, #fbd9e6 40%, #ffe6f0 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            position: relative;
+            overflow-x: hidden;
+            transition: background 0.3s;
+        }
+
+        /* общий контейнер для обеих страниц */
+        .scene {
+            max-width: 650px;
+            width: 100%;
+            background: rgba(255, 245, 250, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 56px 56px 48px 48px;
+            box-shadow: 0 25px 40px -10px rgba(200, 100, 150, 0.4),
+                        0 0 0 2px rgba(255, 220, 240, 0.6) inset;
+            padding: 32px 28px 42px;
+            text-align: center;
+            border: 1px solid #ffd9e6;
+            position: relative; /* для абсолютного позиционирования карточки, если потребуется, но мы используем transform */
+        }
+
+        /* страницы переключаются */
+        .page {
+            transition: opacity 0.3s ease;
+        }
+
+        .page-1 {
+            display: block;
+        }
+
+        .page-2 {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            position: relative; /* чтобы карточка не влияла на другие элементы */
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            font-weight: 400;
+            color: #a0466b;
+            text-shadow: 3px 3px 0 #ffc1d6;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+            word-break: break-word;
+        }
+
+        h1 span {
+            display: inline-block;
+            transform: scale(1.2);
+            margin: 0 6px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+            color: #831f4a;
+            font-weight: 500;
+            padding-left: 12px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 16px 22px;
+            font-size: 1.2rem;
+            background: #fff0f7;
+            border: 2px solid #ffb3c6;
+            border-radius: 60px;
+            outline: none;
+            color: #4f2d3e;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(255, 150, 180, 0.2);
+        }
+
+        input:focus, select:focus {
+            border-color: #f65a8a;
+            background: #ffeef4;
+            box-shadow: 0 8px 16px #fec5d9;
+        }
+
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23a0466b'><path d='M7 10l5 5 5-5z'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 20px center;
+            background-size: 30px;
+        }
+
+        .btn {
+            background: #ff8eb5;
+            border: none;
+            padding: 18px 28px;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: white;
+            text-shadow: 0 2px 0 #b34e73;
+            border-radius: 80px;
+            width: 100%;
+            box-shadow: 0 12px 0 #b34e73, 0 6px 20px #ffb0c9;
+            cursor: pointer;
+            transition: 0.08s linear;
+            margin-top: 10px;
+            letter-spacing: 1.5px;
+        }
+
+        .btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 4px 0 #b34e73, 0 12px 22px #ffb0c9;
+        }
+
+        .btn-small {
+            background: #ffb0c9;
+            box-shadow: 0 6px 0 #b34e73, 0 4px 12px #ffb0c9;
+            padding: 12px 20px;
+            font-size: 1.2rem;
+            margin-top: 32px;
+            width: auto;
+            display: inline-block;
+            border-radius: 40px;
+        }
+
+        /* страница 2 – карточка */
+        .greeting-card {
+            background: linear-gradient(135deg, #fff5fb, #ffe4f0);
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 30px 20px;
+            border-radius: 70px 70px 70px 70px;
+            box-shadow: 0 30px 30px -10px rgba(170, 80, 120, 0.5),
+                        0 0 0 4px #ffe2f0 inset,
+                        0 0 0 8px #ffb7cf inset;
+            cursor: grab;
+            transition: box-shadow 0.2s;
+            transform: translate(0px, 0px) rotate(0deg);  /* смещение и поворот */
+            will-change: transform;
+            border: 2px solid #ffacc5;
+            user-select: none;
+            touch-action: none; /* предотвращает прокрутку при перетаскивании на тач-устройствах */
+        }
+
+        .greeting-card:active {
+            cursor: grabbing;
+            box-shadow: 0 20px 25px -8px #c6477a, 0 0 0 4px #ffd0e4 inset;
+        }
+
+        .greeting-text {
+            font-size: 1.8rem;
+            color: #611f3c;
+            line-height: 1.5;
+            word-break: break-word;
+            white-space: pre-wrap;
+            text-align: center;
+            font-weight: 500;
+            text-shadow: 2px 2px 0 #ffd7e8;
+            pointer-events: none; /* чтобы клик сквозь текст уходил в карточку */
+        }
+
+        .hint {
+            font-size: 1.2rem;
+            color: #b34e73;
+            background: #fff0f7;
+            padding: 12px 24px;
+            border-radius: 40px;
+            display: inline-block;
+            margin: 16px 0 8px;
+            border: 1px dashed #ff99bb;
+        }
+
+        .back-btn {
+            background: #e5b8cc;
+            box-shadow: 0 6px 0 #8f5070;
+            color: #3e1d2c;
+            text-shadow: none;
+            border: none;
+            padding: 14px 30px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.08s linear;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+
+        .back-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 1px 0 #8f5070;
+        }
+
+        /* падающие цветочки (эмодзи) */
+        .flower-particle {
+            position: fixed;
+            top: -15%;
+            font-size: 2.8rem;
+            pointer-events: none;
+            z-index: 9999;
+            filter: drop-shadow(0 8px 12px rgba(210, 70, 120, 0.5));
+            animation: fall linear forwards;
+            will-change: transform, top;
+            text-shadow: 2px 2px 6px #ffb8d0;
+        }
+
+        @keyframes fall {
+            0% {
+                top: -10%;
+                transform: rotate(0deg) scale(0.9);
+                opacity: 1;
+            }
+            70% {
+                opacity: 0.9;
+            }
+            100% {
+                top: 120vh;
+                transform: rotate(720deg) scale(1.2);
+                opacity: 0.4;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .scene { padding: 24px 16px; }
+            h1 { font-size: 2rem; }
+            .greeting-text { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="scene">
+    <!-- СТРАНИЦА 1: форма -->
+    <div class="page page-1" id="page1">
+        <h1>
+            <span>🌷</span> 8 Марта <span>🌷</span>
+        </h1>
+
+        <div class="form-group">
+            <label for="nameInput">💗 Имя</label>
+            <input type="text" id="nameInput" placeholder="например, Анечка" value="">
+        </div>
+
+        <div class="form-group">
+            <label for="recipientSelect">💌 Кому</label>
+            <select id="recipientSelect">
+                <option value="mom" selected>🌺 Мама</option>
+                <option value="sister">🌸 Сестра</option>
+            </select>
+        </div>
+
+        <button class="btn" id="generateBtn">✨ Сгенерировать ✨</button>
+        <div style="margin-top: 18px; color: #af4875; opacity: 0.7;">нажми — и попадёшь на карточку</div>
+    </div>
+
+    <!-- СТРАНИЦА 2: карточка с поздравлением (изначально скрыта) -->
+    <div class="page page-2" id="page2">
+        <h1 style="margin-bottom: 5px;">
+            <span>🌸</span> твоё поздравление <span>🌸</span>
+        </h1>
+
+        <!-- карточка, которую можно перетаскивать и вращать кликом -->
+        <div class="greeting-card" id="greetingCard">
+            <div class="greeting-text" id="greetingMessage">
+                <!-- тут будет текст -->
+            </div>
+        </div>
+
+        <div class="hint" id="spinHint">👇 тащи левой кнопкой — двигай / кликни — поверни 👇</div>
+
+        <!-- кнопка для возврата к форме -->
+        <button class="back-btn" id="backBtn">← Создать ещё</button>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // --- элементы ---
+        const page1 = document.getElementById('page1');
+        const page2 = document.getElementById('page2');
+        const nameInput = document.getElementById('nameInput');
+        const recipientSelect = document.getElementById('recipientSelect');
+        const generateBtn = document.getElementById('generateBtn');
+        const greetingMessage = document.getElementById('greetingMessage');
+        const greetingCard = document.getElementById('greetingCard');
+        const backBtn = document.getElementById('backBtn');
+        const spinHint = document.getElementById('spinHint');
+
+        // --- переменные для вращения и перетаскивания ---
+        let cardRotation = 0;          // текущий угол поворота (градусы)
+        let translateX = 0;            // смещение по X (пиксели)
+        let translateY = 0;            // смещение по Y (пиксели)
+
+        // --- переменные для drag-and-drop ---
+        let isDragging = false;
+        let dragStartX = 0, dragStartY = 0;        // начальные координаты мыши (client)
+        let startTranslateX = 0, startTranslateY = 0; // начальные смещения перед drag
+        let dragThreshold = 5;            // порог для определения клика (пикселей)
+        let didDrag = false;              // флаг, что было перемещение (для отличия клика)
+
+        // --- вспомогательные функции для цветов и конфетти ---
+        function clearFallingFlowers() {
+            document.querySelectorAll('.flower-particle').forEach(flower => flower.remove());
+        }
+
+        // создание одного падающего цветка
+        function createFallingFlower() {
+            const flower = document.createElement('div');
+            flower.classList.add('flower-particle');
+
+            const flowers = ['🌸', '🌼', '🌻', '🌺', '🌷', '💐', '🌸', '🌼', '🌷', '🌸', '🌺', '🌼'];
+            const randomFlower = flowers[Math.floor(Math.random() * flowers.length)];
+            flower.textContent = randomFlower;
+
+            flower.style.left = Math.random() * 100 + '%';
+            const duration = 3.5 + Math.random() * 4; // 3.5–7.5 сек
+            flower.style.animationDuration = duration + 's';
+            flower.style.animationDelay = Math.random() * 1.5 + 's';
+            const scale = 0.8 + Math.random() * 0.9;
+            flower.style.fontSize = (2.2 * scale) + 'rem';
+
+            flower.addEventListener('animationend', () => flower.remove());
+            document.body.appendChild(flower);
+        }
+
+        // запуск дождя из цветов (количество)
+        function startFlowerShower(count = 30) {
+            clearFallingFlowers();
+            for (let i = 0; i < count; i++) {
+                setTimeout(createFallingFlower, i * 15); // небольшой интервал для равномерности
+            }
+        }
+
+        // запуск конфетти (для красоты перехода)
+        function launchConfetti() {
+            confetti({
+                particleCount: 200,
+                spread: 100,
+                origin: { y: 0.5, x: 0.5 },
+                colors: ['#ff8eb5', '#fdd0e0', '#fb6b9e', '#ffd166', '#c3a5ff', '#b1e6d1'],
+                shapes: ['circle', 'square'],
+                ticks: 300,
+                gravity: 0.8,
+                decay: 0.9,
+                drift: 0.5
+            });
+            setTimeout(() => {
+                confetti({
+                    particleCount: 120,
+                    spread: 70,
+                    origin: { y: 0.4, x: 0.2 },
+                    colors: ['#faacc7', '#ffc0d9', '#ff99bb', '#f4d1ff']
+                });
+            }, 150);
+            setTimeout(() => {
+                confetti({
+                    particleCount: 120,
+                    spread: 70,
+                    origin: { y: 0.4, x: 0.8 },
+                    colors: ['#bde0fe', '#ffc8dd', '#ffb3c6', '#cdb4db']
+                });
+            }, 300);
+        }
+
+        // --- обновление трансформации карточки (translate + rotate) ---
+        function updateCardTransform() {
+            greetingCard.style.transform = `translate(${translateX}px, ${translateY}px) rotate(${cardRotation}deg)`;
+        }
+
+        // --- сброс позиции и вращения карточки (для возврата на исходную) ---
+        function resetCardPosition() {
+            cardRotation = 0;
+            translateX = 0;
+            translateY = 0;
+            updateCardTransform();
+        }
+
+        // --- генерация текста поздравления ---
+        function generateGreetingText(name, recipient) {
+            const cleanName = name.trim() || 'милая';
+            if (recipient === 'mom') {
+                return `🌷 Дорогая мамочка ${cleanName}! 🌷\nС 8 Марта! Спасибо за твою бесконечную заботу и тепло. Пусть весна подарит тебе море цветов, радости и нежности. Оставайся такой же лучезарной! 💐`;
+            } else {
+                return `🌸 Любимая сестрёнка ${cleanName}! 🌸\nС праздником весны! Ты моё вдохновение и лучшая подруга. Желаю тебе ярких эмоций, исполнения самых смелых желаний и букетов счастья каждый день! 💗`;
+            }
+        }
+
+        // --- переход на страницу карточки ---
+        function goToCard() {
+            // 1. сгенерировать текст
+            const name = nameInput.value;
+            const recipient = recipientSelect.value;
+            const text = generateGreetingText(name, recipient);
+            greetingMessage.innerHTML = text.replace(/\n/g, '<br>');
+
+            // 2. сбросить позицию и поворот карточки
+            resetCardPosition();
+
+            // 3. переключить страницы
+            page1.style.display = 'none';
+            page2.style.display = 'flex';  // page2 flex для центрирования
+
+            // 4. устроить ливень из цветов и конфетти (эффект перехода)
+            startFlowerShower(50);
+            launchConfetti();
+        }
+
+        // --- обработчик на кнопку "Сгенерировать" ---
+        generateBtn.addEventListener('click', goToCard);
+
+        // можно также по Enter в поле
+        nameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                generateBtn.click();
+            }
+        });
+
+        // --- DRAG AND DROP для карточки (перетаскивание левой кнопкой) ---
+        function onMouseDown(e) {
+            // только левая кнопка (button === 0)
+            if (e.button !== 0) return;
+
+            e.preventDefault(); // предотвращаем выделение текста и курсорные эффекты
+            e.stopPropagation();
+
+            // запоминаем начальные координаты мыши
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            startTranslateX = translateX;
+            startTranslateY = translateY;
+            isDragging = true;
+            didDrag = false;    // пока не перемещали
+
+            // меняем подсказку (опционально)
+            spinHint.textContent = '👆 перетаскивай ...';
+        }
+
+        function onMouseMove(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+
+            // вычисляем смещение мыши от точки захвата
+            const deltaX = e.clientX - dragStartX;
+            const deltaY = e.clientY - dragStartY;
+
+            // если превышен порог, считаем что это перетаскивание (не клик)
+            if (!didDrag && (Math.abs(deltaX) > dragThreshold || Math.abs(deltaY) > dragThreshold)) {
+                didDrag = true;
+            }
+
+            // обновляем позицию карточки
+            translateX = startTranslateX + deltaX;
+            translateY = startTranslateY + deltaY;
+
+            updateCardTransform();
+        }
+
+        function onMouseUp(e) {
+            if (!isDragging) return;
+            isDragging = false;
+
+            // если перемещения не было (didDrag == false) -> это клик, выполняем поворот
+            if (!didDrag) {
+                // увеличиваем угол на 30 градусов
+                cardRotation = (cardRotation + 30) % 360;
+                updateCardTransform();
+
+                // запускаем цветы и конфетти при клике
+                startFlowerShower(20);
+                confetti({
+                    particleCount: 30,
+                    spread: 50,
+                    origin: { y: 0.5, x: 0.5 },
+                    colors: ['#f9acbc', '#ffc2d9', '#ffffff'],
+                    shapes: ['circle'],
+                    startVelocity: 20,
+                    ticks: 100
+                });
+
+                spinHint.textContent = '🎉 ещё поворот! 🎉';
+                setTimeout(() => {
+                    spinHint.textContent = '👇 тащи левой кнопкой — двигай / кликни — поверни 👇';
+                }, 500);
+            } else {
+                // если перетаскивание было, просто обновляем hint
+                spinHint.textContent = '👇 тащи левой кнопкой — двигай / кликни — поверни 👇';
+            }
+
+            // очищаем флаги
+            dragStartX = dragStartY = 0;
+        }
+
+        // привязываем события к карточке
+        greetingCard.addEventListener('mousedown', onMouseDown);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+
+        // --- возврат на первый экран ---
+        backBtn.addEventListener('click', function() {
+            // скрываем карточку, показываем форму
+            page2.style.display = 'none';
+            page1.style.display = 'block';
+
+            // чистим цветы (чтоб не висели, если остались)
+            clearFallingFlowers();
+
+            // сбрасываем позицию карточки (на всякий случай, хотя она и так сбросится при новом переходе)
+            resetCardPosition();
+        });
+
+        // --- начальная инициализация: пара цветов при загрузке (настроение) ---
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                for (let i = 0; i < 6; i++) {
+                    setTimeout(createFallingFlower, i * 50);
+                }
+            }, 200);
+        });
+
+        // Дополнительно: при переходе на страницу 2 сбрасываем всё, что нужно.
+        // уже сделано в goToCard
+    })();
+</script>
+</body>
+</html>
